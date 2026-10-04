@@ -1,0 +1,342 @@
+.container {
+  width: min(1220px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+
+.hero {
+  padding: 58px 0 68px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #ffffff 0%,
+      #eef4ff 52%,
+      #e8fbff 100%
+    );
+
+  border-bottom: 2px solid #17202a;
+
+  overflow: hidden;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 58px;
+  align-items: center;
+}
+
+.eyebrow {
+  display: inline-block;
+
+  padding: 7px 10px;
+
+  background: #ffd43b;
+
+  border: 2px solid #17202a;
+
+  font-size: 11px;
+  font-weight: 900;
+
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+
+  box-shadow: 4px 4px 0 #17202a;
+}
+
+.hero h1 {
+  max-width: 700px;
+
+  margin: 22px 0 0;
+
+  font-size: clamp(42px, 5.7vw, 72px);
+  line-height: 0.98;
+
+  letter-spacing: -4px;
+}
+
+.hero h1 span {
+  color: #2457ff;
+}
+
+.heroCopy {
+  max-width: 620px;
+
+  margin: 22px 0 30px;
+
+  color: #4f5a65;
+
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.heroVisual {
+  position: relative;
+  min-height: 440px;
+}
+
+.photo {
+  position: absolute;
+  inset: 0 20px 30px 0;
+
+  border: 2px solid #17202a;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(14, 24, 38, 0.02),
+      rgba(14, 24, 38, 0.2)
+    ),
+    url('https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=90')
+      center / cover;
+
+  box-shadow: 12px 12px 0 #2457ff;
+}
+
+.photoLabel {
+  position: absolute;
+
+  left: 20px;
+  bottom: 52px;
+
+  padding: 13px 16px;
+
+  background: #ffd43b;
+
+  border: 2px solid #17202a;
+
+  font-weight: 900;
+
+  box-shadow: 5px 5px 0 #17202a;
+}
+
+.priceTag {
+  position: absolute;
+
+  right: 0;
+  top: 26px;
+
+  width: 145px;
+
+  padding: 16px;
+
+  background: #19c6d8;
+
+  border: 2px solid #17202a;
+
+  box-shadow: 6px 6px 0 #17202a;
+
+  transform: rotate(2deg);
+}
+
+.priceTag small {
+  display: block;
+
+  font-size: 10px;
+  font-weight: 900;
+
+  text-transform: uppercase;
+}
+
+.priceTag strong {
+  display: block;
+
+  margin-top: 5px;
+
+  font-size: 24px;
+}
+
+
+.catalog {
+  padding: 68px 0;
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+
+  gap: 30px;
+
+  margin-bottom: 28px;
+}
+
+.sectionKicker {
+  margin-bottom: 7px;
+
+  color: #2457ff;
+
+  font-size: 11px;
+  font-weight: 900;
+
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.sectionHead h2 {
+  margin: 0;
+
+  font-size: 34px;
+  line-height: 1;
+
+  letter-spacing: -1.7px;
+}
+
+.sectionHead p {
+  margin: 9px 0 0;
+
+  color: #68737d;
+
+  font-size: 14px;
+}
+
+.viewAll {
+  padding: 0;
+
+  border: 0;
+
+  background: transparent;
+
+  color: #17202a;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+
+  text-decoration: underline;
+  text-underline-offset: 5px;
+
+  white-space: nowrap;
+
+  cursor: pointer;
+}
+
+.viewAll:hover {
+  color: #2457ff;
+}
+
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 22px;
+}
+
+
+.promo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+
+  align-items: center;
+
+  gap: 35px;
+
+  margin-top: 55px;
+  padding: 34px;
+
+  background: #2457ff;
+  color: #ffffff;
+
+  border: 2px solid #17202a;
+
+  box-shadow: 8px 8px 0 #17202a;
+}
+
+.promo h2 {
+  margin: 0 0 9px;
+
+  font-size: 29px;
+}
+
+.promo p {
+  margin: 0;
+
+  color: #dce5ff;
+
+  font-size: 13px;
+}
+
+.promoButton {
+  min-width: 180px;
+  min-height: 42px;
+
+  padding: 0 18px;
+
+  border: 2px solid #17202a;
+
+  background: #ffd43b;
+
+  color: #17202a;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 850;
+
+  box-shadow: 3px 3px 0 #17202a;
+
+  cursor: pointer;
+}
+
+.promoButton:hover {
+  transform: translate(-1px, -1px);
+}
+
+@media (max-width: 950px) {
+  .container {
+    width: min(1220px, calc(100% - 40px));
+  }
+
+  .heroGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .heroVisual {
+    min-height: 400px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .container {
+    width: calc(100% - 28px);
+  }
+
+  .hero {
+    padding-top: 40px;
+  }
+
+  .hero h1 {
+    letter-spacing: -2px;
+  }
+
+  .heroVisual {
+    min-height: 310px;
+  }
+
+  .photo {
+    inset: 0 12px 20px 0;
+  }
+
+  .priceTag {
+    right: -3px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .promo {
+    grid-template-columns: 1fr;
+    padding: 25px;
+  }
+
+  .sectionHead {
+    align-items: start;
+    flex-direction: column;
+  }
+}

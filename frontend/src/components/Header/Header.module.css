@@ -1,0 +1,174 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+
+  height: 76px;
+
+  background: #ffffff;
+
+  border-bottom: 2px solid #17202a;
+}
+
+.row {
+  width: min(1220px, calc(100% - 48px));
+  height: 100%;
+
+  display: flex;
+  align-items: center;
+
+  gap: 34px;
+
+  margin: 0 auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #17202a;
+  font: inherit;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.brand:hover {
+  color: #2457ff;
+}
+
+.logoBox {
+  width: 38px;
+  height: 38px;
+
+  display: grid;
+  place-items: center;
+
+  background: #2457ff;
+  color: #ffffff;
+
+  border: 2px solid #17202a;
+
+  font-size: 20px;
+  font-weight: 950;
+
+  box-shadow: 4px 4px 0 #17202a;
+}
+
+.app {
+  font-size: 21px;
+  font-weight: 900;
+}
+
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+
+  margin-right: auto;
+}
+
+.tab {
+  padding: 0;
+
+  border: 0;
+
+  background: transparent;
+  color: #17202a;
+
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: #2457ff;
+}
+
+.tabActive {
+  color: #2457ff;
+
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+
+.spacer {
+  display: none;
+}
+
+
+.right {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.authButton {
+  min-height: 42px;
+
+  padding: 0 18px;
+
+  border: 2px solid #17202a;
+
+  background: #ffffff;
+  color: #17202a;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 850;
+
+  box-shadow: 3px 3px 0 #17202a;
+
+  cursor: pointer;
+}
+
+.authButton:hover {
+  transform: translate(-1px, -1px);
+}
+
+.registerButton {
+  background: #2457ff;
+  color: #ffffff;
+}
+
+.registerButton:hover {
+  background: #1638b7;
+}
+
+
+@media (max-width: 950px) {
+  .row {
+    width: calc(100% - 40px);
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .brand {
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .row {
+    width: calc(100% - 28px);
+  }
+
+  .authButton:first-child {
+    display: none;
+  }
+
+  .app {
+    font-size: 19px;
+  }
+}

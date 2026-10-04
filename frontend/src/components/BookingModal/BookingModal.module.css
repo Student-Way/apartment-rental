@@ -1,0 +1,171 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(23, 32, 42, 0.72);
+}
+
+.modal {
+  position: relative;
+  width: min(560px, 100%);
+  padding: 30px;
+  background: #ffffff;
+  border: 2px solid #17202a;
+  box-shadow: 9px 9px 0 #17202a;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border: 2px solid #17202a;
+  background: #ffffff;
+  color: #17202a;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #ff6b55;
+  color: #ffffff;
+}
+
+.kicker {
+  margin-bottom: 10px;
+  color: #2457ff;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.modal h2 {
+  max-width: 450px;
+  margin: 0;
+  color: #17202a;
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.address {
+  margin: 8px 0 25px;
+  color: #68737d;
+  font-size: 13px;
+}
+
+.info {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid #d9dee5;
+  border-bottom: 1px solid #d9dee5;
+}
+
+.info > div {
+  padding: 15px 10px;
+  border-right: 1px solid #d9dee5;
+}
+
+.info > div:last-child {
+  border-right: 0;
+}
+
+.info span,
+.info strong {
+  display: block;
+}
+
+.info span {
+  margin-bottom: 6px;
+  color: #68737d;
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.info strong {
+  color: #17202a;
+  font-size: 13px;
+}
+
+.description {
+  margin: 22px 0;
+  color: #68737d;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cancelButton,
+.closeButton {
+  min-height: 44px;
+  padding: 0 15px;
+  border: 2px solid #17202a;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.cancelButton {
+  background: #ff6b55;
+  color: #ffffff;
+  box-shadow: 3px 3px 0 #17202a;
+}
+
+.cancelButton:hover {
+  background: #e95340;
+}
+
+.closeButton {
+  background: #2457ff;
+  color: #ffffff;
+  box-shadow: 3px 3px 0 #17202a;
+}
+
+.closeButton:hover {
+  background: #1638b7;
+}
+
+@media (max-width: 620px) {
+  .overlay {
+    padding: 12px;
+  }
+
+  .modal {
+    padding: 22px;
+    box-shadow: 5px 5px 0 #17202a;
+  }
+
+  .info {
+    grid-template-columns: 1fr;
+  }
+
+  .info > div {
+    border-right: 0;
+    border-bottom: 1px solid #d9dee5;
+  }
+
+  .info > div:last-child {
+    border-bottom: 0;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .cancelButton,
+  .closeButton {
+    width: 100%;
+  }
+}
