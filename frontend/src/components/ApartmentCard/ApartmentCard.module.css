@@ -22,8 +22,16 @@
 .image {
   position: relative;
   height: 225px;
-  background-position: center;
-  background-size: cover;
+  overflow: hidden;
+  background: #dfe4e8;
+}
+
+.imageContent {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .status {
@@ -112,4 +120,96 @@
   color: #68737d;
   font-size: 10px;
   font-weight: 800;
+}
+
+.booking {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 2px solid #d9dee5;
+}
+
+.bookingTitle {
+  margin-bottom: 10px;
+  color: #17202a;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.dateGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dateField span {
+  color: #68737d;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.dateField input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
+  border: 2px solid #17202a;
+  background: #ffffff;
+  color: #17202a;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.dateField input:focus {
+  outline: 2px solid #2457ff;
+  outline-offset: 1px;
+}
+
+.bookingError {
+  margin-top: 9px;
+  padding: 8px 9px;
+  background: #fff0ed;
+  border: 2px solid #ff6b55;
+  color: #a82f20;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.bookButton {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border: 2px solid #17202a;
+  background: #ff6b55;
+  color: #17202a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 #17202a;
+  cursor: pointer;
+}
+
+.bookButton:hover:not(:disabled) {
+  background: #ff806d;
+  transform: translate(-1px, -1px);
+}
+
+.bookButton:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@media (max-width: 620px) {
+  .dateGrid {
+    grid-template-columns: 1fr;
+  }
 }

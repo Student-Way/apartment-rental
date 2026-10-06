@@ -2,23 +2,20 @@
   position: sticky;
   top: 0;
   z-index: 10;
-
   height: 76px;
-
   background: #ffffff;
-
   border-bottom: 2px solid #17202a;
 }
 
 .row {
-  width: min(1220px, calc(100% - 48px));
+  width: min(
+    1220px,
+    calc(100% - 48px)
+  );
   height: 100%;
-
   display: flex;
   align-items: center;
-
   gap: 34px;
-
   margin: 0 auto;
 }
 
@@ -45,18 +42,13 @@
 .logoBox {
   width: 38px;
   height: 38px;
-
   display: grid;
   place-items: center;
-
   background: #2457ff;
   color: #ffffff;
-
   border: 2px solid #17202a;
-
   font-size: 20px;
   font-weight: 950;
-
   box-shadow: 4px 4px 0 #17202a;
 }
 
@@ -65,27 +57,21 @@
   font-weight: 900;
 }
 
-
 .nav {
   display: flex;
   align-items: center;
   gap: 28px;
-
   margin-right: auto;
 }
 
 .tab {
   padding: 0;
-
   border: 0;
-
   background: transparent;
   color: #17202a;
-
   font: inherit;
   font-size: 14px;
   font-weight: 750;
-
   cursor: pointer;
 }
 
@@ -95,39 +81,50 @@
 
 .tabActive {
   color: #2457ff;
-
   text-decoration: underline;
   text-underline-offset: 6px;
 }
-
 
 .spacer {
   display: none;
 }
 
-
-.right {
+.right,
+.userArea {
   display: flex;
   align-items: center;
   gap: 9px;
 }
 
+.userName {
+  max-width: 170px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: #2457ff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.userName:hover {
+  text-decoration: underline;
+}
+
 .authButton {
   min-height: 42px;
-
   padding: 0 18px;
-
   border: 2px solid #17202a;
-
   background: #ffffff;
   color: #17202a;
-
   font: inherit;
   font-size: 13px;
   font-weight: 850;
-
   box-shadow: 3px 3px 0 #17202a;
-
   cursor: pointer;
 }
 
@@ -143,7 +140,6 @@
 .registerButton:hover {
   background: #1638b7;
 }
-
 
 @media (max-width: 950px) {
   .row {
@@ -164,8 +160,12 @@
     width: calc(100% - 28px);
   }
 
-  .authButton:first-child {
-    display: none;
+  .authButton {
+    padding: 0 13px;
+  }
+
+  .userName {
+    max-width: 100px;
   }
 
   .app {

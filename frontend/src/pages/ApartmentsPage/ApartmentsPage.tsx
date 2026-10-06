@@ -1,12 +1,16 @@
-import { useMemo, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 import { ApartmentCard } from '@/components/ApartmentCard/ApartmentCard';
 import type { ApartmentCardData } from '@/components/ApartmentCard/apartmentCard.types';
 import { ApartmentModal } from '@/components/ApartmentModal/ApartmentModal';
 import { SearchForm } from '@/components/SearchForm/SearchForm';
 import type { SearchFormValues } from '@/components/SearchForm/searchForm.types';
-import { apartments } from '@/data/apartments';
-import { isApartmentAvailable } from '@/utils/apartmentAvailability';
+import { fetchApartments } from '@/api/apartmentsApi';
+import { mapApartmentToCardData } from '@/utils/mapApartmentToCardData';
 
 import s from './ApartmentsPage.module.css';
 
@@ -34,13 +38,16 @@ const filters: Filter[] = [
 
 export interface ApartmentsPageProps {
   searchValues: SearchFormValues;
-  onSearchChange: (values: SearchFormValues) => void;
+  onSearchChange: (
+    values: SearchFormValues,
+  ) => void;
   onSearch: () => void;
   favoriteIds: number[];
   onFavoriteChange: (
     apartmentId: number,
     isFavorite: boolean,
   ) => void;
+  onNavigate?: (id: string) => void;
 }
 
 export function ApartmentsPage({
@@ -49,22 +56,40 @@ export function ApartmentsPage({
   onSearch,
   favoriteIds,
   onFavoriteChange,
+  onNavigate,
 }: ApartmentsPageProps) {
+  const [apartments, setApartments] =
+    useState<ApartmentCardData[]>([]);
+
+  const [isLoading, setIsLoading] =
+    useState(true);
+
+  const [error, setError] = useState('');
+
   const [activeFilter, setActiveFilter] =
     useState<Filter>('Все');
 
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
+  const [minPrice, setMinPrice] =
+    useState('');
 
-  const [guests, setGuests] = useState('2');
-  const [parkingOnly, setParkingOnly] = useState(false);
+  const [maxPrice, setMaxPrice] =
+    useState('');
+
+  const [guests, setGuests] =
+    useState('2');
+
+  const [parkingOnly, setParkingOnly] =
+    useState(false);
 
   const [appliedMinPrice, setAppliedMinPrice] =
     useState('');
+
   const [appliedMaxPrice, setAppliedMaxPrice] =
     useState('');
+
   const [appliedGuests, setAppliedGuests] =
     useState('2');
+
   const [appliedParkingOnly, setAppliedParkingOnly] =
     useState(false);
 
@@ -74,58 +99,126 @@ export function ApartmentsPage({
   const [selectedApartment, setSelectedApartment] =
     useState<ApartmentCardData | null>(null);
 
-  const filteredApartments = useMemo(() => {
-    let result = apartments.filter((apartment) => {
-      if (
-        !isApartmentAvailable(
-          apartment,
-          searchValues.checkIn,
-          searchValues.checkOut,
-        )
-      ) {
-        return false;
-      }
+  useEffect(() => {
+    let isMounted = true;
 
-      if (searchValues.city.trim()) {
-        const requestedCity =
-          searchValues.city
-            .trim()
-            .toLocaleLowerCase('ru-RU');
+    async function loadApartments() {
+      try {
+        setIsLoading(true);
+        setError('');
 
-        const apartmentCity =
-          apartment.city.toLocaleLowerCase('ru-RU');
+        const response =
+          await fetchApartments();
 
-        if (!apartmentCity.includes(requestedCity)) {
-          return false;
+        const mappedApartments =
+          response.items.map(
+            mapApartmentToCardData,
+          );
+
+        if (!isMounted) {
+          return;
+        }
+
+        setApartments(mappedApartments);
+      } catch (requestError) {
+        console.error(
+          'Не удалось загрузить квартиры:',
+          requestError,
+        );
+
+        if (!isMounted) {
+          return;
+        }
+
+        setError(
+          'Не удалось загрузить каталог квартир. Попробуйте обновить страницу.',
+        );
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
         }
       }
+    }
 
-      if (activeFilter === '1 комната') {
-        return apartment.rooms === 1;
-      }
+    void loadApartments();
 
-      if (activeFilter === '2 комнаты') {
-        return apartment.rooms === 2;
-      }
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
-      if (activeFilter === '3+ комнаты') {
-        return apartment.rooms >= 3;
-      }
+  const filteredApartments = useMemo(() => {
+    let result = apartments.filter(
+      (apartment) => {
+        if (searchValues.city.trim()) {
+          const requestedCity =
+            searchValues.city
+              .trim()
+              .toLocaleLowerCase(
+                'ru-RU',
+              );
 
-      if (activeFilter === 'До 5 000 ₽/день') {
-        return apartment.price <= 5000;
-      }
+          const apartmentCity =
+            apartment.city.toLocaleLowerCase(
+              'ru-RU',
+            );
 
-      if (activeFilter === 'С парковкой') {
-        return apartment.parking;
-      }
+          if (
+            !apartmentCity.includes(
+              requestedCity,
+            )
+          ) {
+            return false;
+          }
+        }
 
-      return true;
-    });
+        if (
+          activeFilter ===
+          '1 комната'
+        ) {
+          return apartment.rooms === 1;
+        }
 
-    const minimumPrice = Number(appliedMinPrice);
-    const maximumPrice = Number(appliedMaxPrice);
-    const guestsNumber = Number(appliedGuests);
+        if (
+          activeFilter ===
+          '2 комнаты'
+        ) {
+          return apartment.rooms === 2;
+        }
+
+        if (
+          activeFilter ===
+          '3+ комнаты'
+        ) {
+          return apartment.rooms >= 3;
+        }
+
+        if (
+          activeFilter ===
+          'До 5 000 ₽/день'
+        ) {
+          return apartment.price <= 5000;
+        }
+
+        if (
+          activeFilter ===
+          'С парковкой'
+        ) {
+          return apartment.parking;
+        }
+
+        return true;
+      },
+    );
+
+    const minimumPrice =
+      Number(appliedMinPrice);
+
+    const maximumPrice =
+      Number(appliedMaxPrice);
+
+    const guestsNumber =
+      Number(appliedGuests);
 
     if (
       appliedMinPrice &&
@@ -133,7 +226,8 @@ export function ApartmentsPage({
     ) {
       result = result.filter(
         (apartment) =>
-          apartment.price >= minimumPrice,
+          apartment.price >=
+          minimumPrice,
       );
     }
 
@@ -143,7 +237,8 @@ export function ApartmentsPage({
     ) {
       result = result.filter(
         (apartment) =>
-          apartment.price <= maximumPrice,
+          apartment.price <=
+          maximumPrice,
       );
     }
 
@@ -153,48 +248,69 @@ export function ApartmentsPage({
     ) {
       result = result.filter(
         (apartment) =>
-          apartment.guests >= guestsNumber,
+          apartment.guests >=
+          guestsNumber,
       );
     }
 
     if (appliedParkingOnly) {
       result = result.filter(
-        (apartment) => apartment.parking,
+        (apartment) =>
+          apartment.parking,
       );
     }
 
     result = [...result];
 
     if (sortMode === 'popular') {
-      result.sort((a, b) => b.rating - a.rating);
+      result.sort(
+        (a, b) =>
+          b.rating - a.rating,
+      );
     }
 
     if (sortMode === 'priceAsc') {
-      result.sort((a, b) => a.price - b.price);
+      result.sort(
+        (a, b) =>
+          a.price - b.price,
+      );
     }
 
     if (sortMode === 'priceDesc') {
-      result.sort((a, b) => b.price - a.price);
+      result.sort(
+        (a, b) =>
+          b.price - a.price,
+      );
     }
 
     return result;
   }, [
+    apartments,
     activeFilter,
     appliedMinPrice,
     appliedMaxPrice,
     appliedGuests,
     appliedParkingOnly,
     searchValues.city,
-    searchValues.checkIn,
-    searchValues.checkOut,
     sortMode,
   ]);
 
   function handleApplyFilters() {
-    setAppliedMinPrice(minPrice);
-    setAppliedMaxPrice(maxPrice);
-    setAppliedGuests(guests);
-    setAppliedParkingOnly(parkingOnly);
+    setAppliedMinPrice(
+      minPrice,
+    );
+
+    setAppliedMaxPrice(
+      maxPrice,
+    );
+
+    setAppliedGuests(
+      guests,
+    );
+
+    setAppliedParkingOnly(
+      parkingOnly,
+    );
   }
 
   function handleResetFilters() {
@@ -213,27 +329,12 @@ export function ApartmentsPage({
 
   function handleSearch() {
     document
-      .getElementById('apartments-catalog')
+      .getElementById(
+        'apartments-catalog',
+      )
       ?.scrollIntoView({
         behavior: 'smooth',
       });
-  }
-
-  function handleBook(apartment: ApartmentCardData) {
-    setSelectedApartment(null);
-
-    window.setTimeout(() => {
-      document
-        .getElementById('booking-message')
-        ?.scrollIntoView({
-          behavior: 'smooth',
-        });
-    }, 0);
-
-    console.log(
-      'Выбрана квартира для бронирования:',
-      apartment,
-    );
   }
 
   return (
@@ -248,12 +349,16 @@ export function ApartmentsPage({
 
               <h1>
                 Квартиры, в которые
-                <span> хочется вернуться.</span>
+                <span>
+                  {' '}
+                  хочется вернуться.
+                </span>
               </h1>
 
               <p>
-                Выберите подходящий вариант для короткой
-                поездки или долгосрочной аренды.
+                Выберите подходящий вариант
+                для короткой поездки или
+                долгосрочной аренды.
               </p>
             </div>
 
@@ -265,7 +370,9 @@ export function ApartmentsPage({
 
               <div className={s.photoBadge}>
                 Подберём вариант
-                <strong>под ваши даты</strong>
+                <strong>
+                  под ваши даты
+                </strong>
               </div>
             </div>
           </div>
@@ -289,12 +396,16 @@ export function ApartmentsPage({
                 Каталог
               </div>
 
-              <h2>Найдите свою квартиру</h2>
+              <h2>
+                Найдите свою квартиру
+              </h2>
 
               <p>
                 Сейчас найдено:{' '}
                 <strong>
-                  {filteredApartments.length}
+                  {
+                    filteredApartments.length
+                  }
                 </strong>
               </p>
             </div>
@@ -303,52 +414,80 @@ export function ApartmentsPage({
               type="button"
               className={s.sortButton}
               onClick={() => {
-                setSortMode((current) => {
-                  if (current === 'popular') {
-                    return 'priceAsc';
-                  }
+                setSortMode(
+                  (current) => {
+                    if (
+                      current ===
+                      'popular'
+                    ) {
+                      return 'priceAsc';
+                    }
 
-                  if (current === 'priceAsc') {
-                    return 'priceDesc';
-                  }
+                    if (
+                      current ===
+                      'priceAsc'
+                    ) {
+                      return 'priceDesc';
+                    }
 
-                  return 'popular';
-                });
+                    return 'popular';
+                  },
+                );
               }}
             >
-              {sortMode === 'popular' &&
+              {sortMode ===
+                'popular' &&
                 'По рейтингу ↓'}
-              {sortMode === 'priceAsc' &&
+
+              {sortMode ===
+                'priceAsc' &&
                 'Сначала дешевле ↓'}
-              {sortMode === 'priceDesc' &&
+
+              {sortMode ===
+                'priceDesc' &&
                 'Сначала дороже ↓'}
             </button>
           </div>
 
           <div className={s.filters}>
-            {filters.map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                className={`${s.filter} ${
-                  activeFilter === filter
-                    ? s.filterActive
-                    : ''
-                }`}
-                onClick={() => setActiveFilter(filter)}
-              >
-                {filter}
-              </button>
-            ))}
+            {filters.map(
+              (filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={`${s.filter} ${
+                    activeFilter ===
+                    filter
+                      ? s.filterActive
+                      : ''
+                  }`}
+                  onClick={() =>
+                    setActiveFilter(
+                      filter,
+                    )
+                  }
+                >
+                  {filter}
+                </button>
+              ),
+            )}
           </div>
 
           <div className={s.content}>
             <aside className={s.sidebar}>
-              <div className={s.sidebarTitle}>
+              <div
+                className={
+                  s.sidebarTitle
+                }
+              >
                 Фильтры
               </div>
 
-              <label className={s.inputLabel}>
+              <label
+                className={
+                  s.inputLabel
+                }
+              >
                 Цена от
 
                 <input
@@ -357,12 +496,19 @@ export function ApartmentsPage({
                   placeholder="0 ₽"
                   value={minPrice}
                   onChange={(event) =>
-                    setMinPrice(event.target.value)
+                    setMinPrice(
+                      event.target
+                        .value,
+                    )
                   }
                 />
               </label>
 
-              <label className={s.inputLabel}>
+              <label
+                className={
+                  s.inputLabel
+                }
+              >
                 Цена до
 
                 <input
@@ -371,80 +517,161 @@ export function ApartmentsPage({
                   placeholder="10 000 ₽"
                   value={maxPrice}
                   onChange={(event) =>
-                    setMaxPrice(event.target.value)
+                    setMaxPrice(
+                      event.target
+                        .value,
+                    )
                   }
                 />
               </label>
 
-              <label className={s.inputLabel}>
+              <label
+                className={
+                  s.inputLabel
+                }
+              >
                 Гостей
 
                 <select
                   value={guests}
                   onChange={(event) =>
-                    setGuests(event.target.value)
+                    setGuests(
+                      event.target
+                        .value,
+                    )
                   }
                 >
                   <option value="1">
                     1 гость
                   </option>
+
                   <option value="2">
                     2 гостя
                   </option>
+
                   <option value="3">
                     3 гостя
                   </option>
+
                   <option value="4">
                     4 гостя
                   </option>
+
                   <option value="5">
                     5 гостей
                   </option>
+
                   <option value="6">
                     6 гостей
                   </option>
                 </select>
               </label>
 
-              <label className={s.checkbox}>
+              <label
+                className={
+                  s.checkbox
+                }
+              >
                 <input
                   type="checkbox"
-                  checked={parkingOnly}
-                  onChange={(event) =>
+                  checked={
+                    parkingOnly
+                  }
+                  onChange={(
+                    event,
+                  ) =>
                     setParkingOnly(
-                      event.target.checked,
+                      event.target
+                        .checked,
                     )
                   }
                 />
 
-                <span>Только с парковкой</span>
+                <span>
+                  Только с парковкой
+                </span>
               </label>
 
               <button
                 type="button"
-                className={s.applyButton}
-                onClick={handleApplyFilters}
+                className={
+                  s.applyButton
+                }
+                onClick={
+                  handleApplyFilters
+                }
               >
                 Применить фильтры
               </button>
 
               <button
                 type="button"
-                className={s.resetButton}
-                onClick={handleResetFilters}
+                className={
+                  s.resetButton
+                }
+                onClick={
+                  handleResetFilters
+                }
               >
                 Сбросить
               </button>
             </aside>
 
             <div className={s.results}>
-              {filteredApartments.length > 0 ? (
-                <div className={s.cards}>
+              {isLoading ? (
+                <div
+                  className={s.empty}
+                >
+                  <div
+                    className={
+                      s.emptyIcon
+                    }
+                  >
+                    …
+                  </div>
+
+                  <h3>
+                    Загружаем квартиры
+                  </h3>
+
+                  <p>
+                    Получаем актуальный
+                    каталог DomRent.
+                  </p>
+                </div>
+              ) : error ? (
+                <div
+                  className={s.empty}
+                >
+                  <div
+                    className={
+                      s.emptyIcon
+                    }
+                  >
+                    !
+                  </div>
+
+                  <h3>
+                    Не удалось загрузить
+                    каталог
+                  </h3>
+
+                  <p>{error}</p>
+                </div>
+              ) : filteredApartments.length >
+                0 ? (
+                <div
+                  className={s.cards}
+                >
                   {filteredApartments.map(
                     (apartment) => (
                       <ApartmentCard
-                        key={apartment.id}
-                        apartment={apartment}
+                        key={
+                          apartment.id
+                        }
+                        apartment={
+                          apartment
+                        }
                         isFavorite={favoriteIds.includes(
                           apartment.id,
                         )}
@@ -460,28 +687,51 @@ export function ApartmentsPage({
                         onDetails={
                           setSelectedApartment
                         }
+                        onNavigate={
+                          onNavigate
+                        }
+                        initialCheckIn={
+                          searchValues.checkIn
+                        }
+                        initialCheckOut={
+                          searchValues.checkOut
+                        }
                       />
                     ),
                   )}
                 </div>
               ) : (
-                <div className={s.empty}>
-                  <div className={s.emptyIcon}>
+                <div
+                  className={s.empty}
+                >
+                  <div
+                    className={
+                      s.emptyIcon
+                    }
+                  >
                     ⌂
                   </div>
 
-                  <h3>Ничего не нашли</h3>
+                  <h3>
+                    Ничего не нашли
+                  </h3>
 
                   <p>
-                    На выбранные даты свободных квартир
-                    нет. Попробуйте изменить даты или
-                    параметры фильтрации.
+                    Подходящих квартир
+                    по выбранным
+                    параметрам нет.
+                    Попробуйте изменить
+                    фильтры.
                   </p>
 
                   <button
                     type="button"
-                    className={s.emptyButton}
-                    onClick={handleResetFilters}
+                    className={
+                      s.emptyButton
+                    }
+                    onClick={
+                      handleResetFilters
+                    }
                   >
                     Сбросить фильтры
                   </button>
@@ -500,9 +750,9 @@ export function ApartmentsPage({
               </strong>
 
               <span>
-                Менеджер DomRent поможет подобрать
-                квартиру под ваши даты и количество
-                гостей.
+                Менеджер DomRent поможет
+                подобрать квартиру под ваши
+                даты и количество гостей.
               </span>
             </div>
 
@@ -526,8 +776,9 @@ export function ApartmentsPage({
 
       <ApartmentModal
         apartment={selectedApartment}
-        onClose={() => setSelectedApartment(null)}
-        onBook={handleBook}
+        onClose={() =>
+          setSelectedApartment(null)
+        }
       />
     </main>
   );

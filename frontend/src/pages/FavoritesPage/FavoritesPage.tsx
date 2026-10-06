@@ -24,24 +24,20 @@ export function FavoritesPage({
   const [selectedApartment, setSelectedApartment] =
     useState<ApartmentCardData | null>(null);
 
-  const favoriteApartments = apartments.filter(
-    (apartment) =>
-      favoriteIds.includes(apartment.id),
-  );
-
-  function handleBook(apartment: ApartmentCardData) {
-    setSelectedApartment(null);
-    console.log(
-      'Выбрана квартира для бронирования:',
-      apartment,
+  const favoriteApartments =
+    apartments.filter((apartment) =>
+      favoriteIds.includes(
+        apartment.id,
+      ),
     );
-    onNavigate?.('bookings');
-  }
 
   function handleRemoveFavorite(
     apartment: ApartmentCardData,
   ) {
-    onFavoriteChange(apartment.id, false);
+    onFavoriteChange(
+      apartment.id,
+      false,
+    );
   }
 
   function handleFindApartment() {
@@ -66,30 +62,39 @@ export function FavoritesPage({
           </div>
 
           <div className={s.count}>
-            <strong>{favoriteApartments.length}</strong>
+            <strong>
+              {favoriteApartments.length}
+            </strong>
 
             <span>
-              {favoriteApartments.length === 1
+              {favoriteApartments.length ===
+              1
                 ? 'квартира'
-                : favoriteApartments.length >= 2 &&
-                    favoriteApartments.length <= 4
+                : favoriteApartments.length >=
+                      2 &&
+                    favoriteApartments.length <=
+                      4
                   ? 'квартиры'
                   : 'квартир'}
             </span>
           </div>
         </section>
 
-        {favoriteApartments.length > 0 ? (
+        {favoriteApartments.length >
+        0 ? (
           <section className={s.catalog}>
-            <div className={s.catalogHead}>
+            <div
+              className={s.catalogHead}
+            >
               <div>
                 <h2>
                   Ваши сохранённые квартиры
                 </h2>
 
                 <p>
-                  Нажмите на карточку, чтобы посмотреть
-                  подробности.
+                  Выберите даты прямо на
+                  карточке и нажмите
+                  «Забронировать».
                 </p>
               </div>
 
@@ -99,7 +104,9 @@ export function FavoritesPage({
                 onClick={() => {
                   favoriteApartments.forEach(
                     (apartment) =>
-                      handleRemoveFavorite(apartment),
+                      handleRemoveFavorite(
+                        apartment,
+                      ),
                   );
                 }}
               >
@@ -108,27 +115,41 @@ export function FavoritesPage({
             </div>
 
             <div className={s.cards}>
-              {favoriteApartments.map((apartment) => (
-                <ApartmentCard
-                  key={apartment.id}
-                  apartment={apartment}
-                  isFavorite
-                  onFavoriteChange={(item, isFavorite) =>
-                    onFavoriteChange(
-                      item.id,
+              {favoriteApartments.map(
+                (apartment) => (
+                  <ApartmentCard
+                    key={apartment.id}
+                    apartment={apartment}
+                    isFavorite
+                    onFavoriteChange={(
+                      item,
                       isFavorite,
-                    )
-                  }
-                  onDetails={setSelectedApartment}
-                />
-              ))}
+                    ) =>
+                      onFavoriteChange(
+                        item.id,
+                        isFavorite,
+                      )
+                    }
+                    onDetails={
+                      setSelectedApartment
+                    }
+                    onNavigate={
+                      onNavigate
+                    }
+                  />
+                ),
+              )}
             </div>
           </section>
         ) : (
           <section className={s.empty}>
-            <div className={s.emptyIcon}>♡</div>
+            <div className={s.emptyIcon}>
+              ♡
+            </div>
 
-            <div className={s.emptyContent}>
+            <div
+              className={s.emptyContent}
+            >
               <h2>
                 В избранном пока пусто
               </h2>
@@ -142,7 +163,9 @@ export function FavoritesPage({
               <button
                 type="button"
                 className={s.findButton}
-                onClick={handleFindApartment}
+                onClick={
+                  handleFindApartment
+                }
               >
                 Найти квартиру
               </button>
@@ -150,20 +173,25 @@ export function FavoritesPage({
           </section>
         )}
 
-        <section className={s.bottomBlock}>
+        <section
+          className={s.bottomBlock}
+        >
           <div>
             <strong>
               Ищете ещё варианты?
             </strong>
 
             <span>
-              Посмотрите весь каталог квартир DomRent.
+              Посмотрите весь каталог квартир
+              DomRent.
             </span>
           </div>
 
           <button
             type="button"
-            onClick={handleFindApartment}
+            onClick={
+              handleFindApartment
+            }
           >
             Открыть каталог
           </button>
@@ -172,8 +200,9 @@ export function FavoritesPage({
 
       <ApartmentModal
         apartment={selectedApartment}
-        onClose={() => setSelectedApartment(null)}
-        onBook={handleBook}
+        onClose={() =>
+          setSelectedApartment(null)
+        }
       />
     </main>
   );

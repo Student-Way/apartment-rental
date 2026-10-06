@@ -1,145 +1,298 @@
-import { useMemo, useState } from 'react';
+import {
+  useEffect,
+  useState,
+} from 'react';
 
-import { BookingModal } from '@/components/BookingModal/BookingModal';
+import {
+  cancelBooking,
+  fetchBookings,
+} from '@/api/bookingsApi';
+
+import { apartments } from '@/data/apartments';
+
+import type {
+  BookingStatus,
+  BookingWithApartment,
+} from '@/types/booking';
 
 import s from './BookingsPage.module.css';
 
-interface Booking {
-  id: number;
-  title: string;
-  address: string;
-  dates: string;
-  guests: string;
-  price: string;
-  status:
-    | 'Подтверждено'
-    | 'Ожидает подтверждения'
-    | 'Завершено'
-    | 'Отменено';
-  image: string;
-}
-
-type BookingFilter =
-  | 'Все'
-  | 'Предстоящие'
-  | 'Завершённые';
-
-const initialBookings: Booking[] = [
-  {
-    id: 1,
-    title: 'Светлая квартира в центре',
-    address: 'Москва · Арбат · Новый Арбат',
-    dates: '18 октября — 23 октября',
-    guests: '2 гостя',
-    price: '22 500 ₽',
-    status: 'Подтверждено',
-    image:
-      'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80',
-  },
-  {
-    id: 2,
-    title: 'Современная квартира у парка',
-    address: 'Москва · Сокол · Ленинградский проспект',
-    dates: '2 ноября — 5 ноября',
-    guests: '2 гостя',
-    price: '11 400 ₽',
-    status: 'Ожидает подтверждения',
-    image:
-      'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1000&q=80',
-  },
-  {
-    id: 3,
-    title: 'Просторная квартира для семьи',
-    address: 'Москва · Хамовники · ул. Усачёва',
-    dates: '10 сентября — 15 сентября',
-    guests: '4 гостя',
-    price: '31 000 ₽',
-    status: 'Завершено',
-    image:
-      'https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1000&q=80',
-  },
-];
-
-const filters: BookingFilter[] = [
-  'Все',
-  'Предстоящие',
-  'Завершённые',
-];
-
 export interface BookingsPageProps {
   onNavigate?: (id: string) => void;
+}
+
+function getStatusLabel(
+  status: BookingStatus,
+) {
+  if (status === 'PENDING') {
+    return 'Ожидает подтверждения';
+  }
+
+  if (status === 'CONFIRMED') {
+    return 'Подтверждено';
+  }
+
+  if (status === 'CANCELLED') {
+    return 'Отменено';
+  }
+
+  return 'Завершено';
+}
+
+function formatDate(date: string) {
+  const [year, month, day] =
+    date.split('-');
+
+  if (!year || !month || !day) {
+    return date;
+  }
+
+  return `${day}.${month}.${year}`;
+}
+
+function calculateDays(
+  startDate: string,
+  endDate: string,
+) {
+  const start = new Date(
+    `${startDate}T00:00:00`,
+  );
+
+  const end = new Date(
+    `${endDate}T00:00:00`,
+  );
+
+  const difference =
+    end.getTime() - start.getTime();
+
+  return Math.max(
+    1,
+    Math.round(
+      difference /
+        (1000 * 60 * 60 * 24),
+    ),
+  );
+}
+
+function formatPrice(
+  price: number,
+) {
+  return price.toLocaleString(
+    'ru-RU',
+  );
+}
+
+function getApartmentImage(
+  apartmentId: string,
+) {
+  const apartment = apartments.find(
+    (item) =>
+      String(item.id) ===
+      String(apartmentId),
+  );
+
+  return apartment?.image ?? '';
 }
 
 export function BookingsPage({
   onNavigate,
 }: BookingsPageProps) {
   const [bookings, setBookings] =
-    useState<Booking[]>(initialBookings);
+    useState<BookingWithApartment[]>(
+      [],
+    );
 
-  const [activeFilter, setActiveFilter] =
-    useState<BookingFilter>('Все');
+  const [isLoading, setIsLoading] =
+    useState(true);
 
-  const [selectedBooking, setSelectedBooking] =
-    useState<Booking | null>(null);
+  const [error, setError] =
+    useState('');
 
-  const [bookingToCancel, setBookingToCancel] =
-    useState<Booking | null>(null);
+  const [cancelingId, setCancelingId] =
+    useState<string | null>(null);
 
-  const filteredBookings = useMemo(() => {
-    if (activeFilter === 'Предстоящие') {
-      return bookings.filter(
-        (booking) =>
-          booking.status === 'Подтверждено' ||
-          booking.status === 'Ожидает подтверждения',
+  const [actionError, setActionError] =
+    useState('');
+
+  async function loadBookings() {
+    try {
+      setIsLoading(true);
+      setError('');
+
+      const response =
+        await fetchBookings();
+
+      setBookings(response.items);
+    } catch (requestError) {
+      console.error(
+        'Не удалось загрузить бронирования:',
+        requestError,
       );
-    }
 
-    if (activeFilter === 'Завершённые') {
-      return bookings.filter(
-        (booking) =>
-          booking.status === 'Завершено' ||
-          booking.status === 'Отменено',
+      setError(
+        'Не удалось загрузить бронирования. Попробуйте обновить страницу.',
       );
+    } finally {
+      setIsLoading(false);
     }
+  }
 
-    return bookings;
-  }, [activeFilter, bookings]);
+  useEffect(() => {
+    void loadBookings();
+  }, []);
 
-  const activeBookingsCount = bookings.filter(
-    (booking) =>
-      booking.status === 'Подтверждено' ||
-      booking.status === 'Ожидает подтверждения',
-  ).length;
+  async function handleCancel(
+    booking: BookingWithApartment,
+  ) {
+    const shouldCancel =
+      window.confirm(
+        `Отменить бронирование «${booking.apartmentTitle}»?`,
+      );
 
-  function handleCancelBooking() {
-    if (!bookingToCancel) {
+    if (!shouldCancel) {
       return;
     }
 
-    setBookings((current) =>
-      current.map((booking) =>
-        booking.id === bookingToCancel.id
-          ? {
-              ...booking,
-              status: 'Отменено',
-            }
-          : booking,
-      ),
-    );
+    try {
+      setCancelingId(booking.id);
+      setActionError('');
 
-    if (selectedBooking?.id === bookingToCancel.id) {
-      setSelectedBooking(null);
+      const updatedBooking =
+        await cancelBooking(
+          booking.id,
+        );
+
+      setBookings((current) =>
+        current.map((item) =>
+          item.id ===
+          updatedBooking.id
+            ? {
+                ...item,
+                status:
+                  updatedBooking.status,
+                updatedAt:
+                  updatedBooking.updatedAt,
+              }
+            : item,
+        ),
+      );
+    } catch (requestError) {
+      console.error(
+        'Не удалось отменить бронирование:',
+        requestError,
+      );
+
+      setActionError(
+        'Не удалось отменить бронирование. Попробуйте ещё раз.',
+      );
+    } finally {
+      setCancelingId(null);
     }
-
-    setBookingToCancel(null);
-  }
-
-  function handleOpenDetails(booking: Booking) {
-    setSelectedBooking(booking);
   }
 
   function handleFindApartment() {
     onNavigate?.('apartments');
+  }
+
+  if (isLoading) {
+    return (
+      <main className={s.page}>
+        <div className={s.container}>
+          <section className={s.hero}>
+            <div>
+              <div className={s.kicker}>
+                Ваши поездки
+              </div>
+
+              <h1>
+                Бронирования
+              </h1>
+
+              <p>
+                Загружаем ваши бронирования…
+              </p>
+            </div>
+          </section>
+
+          <section className={s.loading}>
+            <div
+              className={s.loadingIcon}
+            >
+              …
+            </div>
+
+            <div>
+              <h2>
+                Загружаем данные
+              </h2>
+
+              <p>
+                Получаем актуальную
+                информацию о ваших
+                бронированиях.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className={s.page}>
+        <div className={s.container}>
+          <section className={s.hero}>
+            <div>
+              <div className={s.kicker}>
+                Ваши поездки
+              </div>
+
+              <h1>
+                Бронирования
+              </h1>
+
+              <p>
+                Здесь находятся ваши
+                текущие и завершённые
+                поездки.
+              </p>
+            </div>
+          </section>
+
+          <section className={s.empty}>
+            <div className={s.emptyIcon}>
+              !
+            </div>
+
+            <div
+              className={
+                s.emptyContent
+              }
+            >
+              <h2>
+                Не удалось загрузить
+                бронирования
+              </h2>
+
+              <p>{error}</p>
+
+              <button
+                type="button"
+                className={
+                  s.primaryButton
+                }
+                onClick={() =>
+                  void loadBookings()
+                }
+              >
+                Повторить
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -147,193 +300,433 @@ export function BookingsPage({
       <div className={s.container}>
         <section className={s.hero}>
           <div>
-            <div className={s.kicker}>Личный кабинет</div>
+            <div className={s.kicker}>
+              Ваши поездки
+            </div>
 
-            <h1>Мои бронирования</h1>
+            <h1>
+              Бронирования
+            </h1>
 
             <p>
-              Здесь отображаются ваши текущие и прошлые
-              бронирования в DomRent.
+              Здесь находятся ваши
+              текущие и завершённые
+              поездки.
             </p>
           </div>
 
           <div className={s.count}>
-            <strong>{activeBookingsCount}</strong>
-            <span>активных бронирования</span>
+            <strong>
+              {bookings.length}
+            </strong>
+
+            <span>
+              {bookings.length === 1
+                ? 'бронирование'
+                : bookings.length >= 2 &&
+                    bookings.length <= 4
+                  ? 'бронирования'
+                  : 'бронирований'}
+            </span>
           </div>
         </section>
 
-        <div className={s.filters}>
-          {filters.map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              className={`${s.filter} ${
-                activeFilter === filter ? s.filterActive : ''
-              }`}
-              onClick={() => setActiveFilter(filter)}
+        {actionError ? (
+          <div
+            className={s.actionError}
+            role="alert"
+          >
+            {actionError}
+          </div>
+        ) : null}
+
+        {bookings.length === 0 ? (
+          <section className={s.empty}>
+            <div className={s.emptyIcon}>
+              ♡
+            </div>
+
+            <div
+              className={
+                s.emptyContent
+              }
             >
-              {filter}
-            </button>
-          ))}
-        </div>
+              <h2>
+                Бронирований пока нет
+              </h2>
 
-        {filteredBookings.length > 0 ? (
-          <section className={s.list}>
-            {filteredBookings.map((booking) => (
-              <article
-                key={booking.id}
-                className={s.card}
+              <p>
+                Найдите подходящую квартиру
+                и забронируйте её на нужные
+                даты.
+              </p>
+
+              <button
+                type="button"
+                className={
+                  s.primaryButton
+                }
+                onClick={
+                  handleFindApartment
+                }
               >
-                <div
-                  className={s.image}
-                  style={{
-                    backgroundImage: `url(${booking.image})`,
-                  }}
-                />
-
-                <div className={s.cardBody}>
-                  <div className={s.cardTop}>
-                    <div>
-                      <h2>{booking.title}</h2>
-
-                      <p className={s.address}>
-                        {booking.address}
-                      </p>
-                    </div>
-
-                    <span
-                      className={`${s.status} ${
-                        booking.status === 'Подтверждено'
-                          ? s.statusConfirmed
-                          : booking.status ===
-                              'Ожидает подтверждения'
-                            ? s.statusPending
-                            : booking.status ===
-                                'Завершено'
-                              ? s.statusCompleted
-                              : s.statusCancelled
-                      }`}
-                    >
-                      {booking.status}
-                    </span>
-                  </div>
-
-                  <div className={s.details}>
-                    <div>
-                      <span>Даты</span>
-                      <strong>{booking.dates}</strong>
-                    </div>
-
-                    <div>
-                      <span>Гости</span>
-                      <strong>{booking.guests}</strong>
-                    </div>
-
-                    <div>
-                      <span>Стоимость</span>
-                      <strong>{booking.price}</strong>
-                    </div>
-                  </div>
-
-                  <div className={s.actions}>
-                    <button
-                      type="button"
-                      className={s.detailsButton}
-                      onClick={() =>
-                        handleOpenDetails(booking)
-                      }
-                    >
-                      Подробнее
-                    </button>
-
-                    {booking.status !== 'Отменено' &&
-                    booking.status !== 'Завершено' ? (
-                      <button
-                        type="button"
-                        className={s.cancelButton}
-                        onClick={() =>
-                          setBookingToCancel(booking)
-                        }
-                      >
-                        Отменить
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              </article>
-            ))}
+                Найти квартиру
+              </button>
+            </div>
           </section>
         ) : (
-          <section className={s.empty}>
-            <div className={s.emptyIcon}>⌂</div>
+          <section className={s.listSection}>
+            <div className={s.sectionHead}>
+              <div>
+                <div
+                  className={
+                    s.sectionKicker
+                  }
+                >
+                  Мои поездки
+                </div>
 
-            <h2>Бронирований пока нет</h2>
+                <h2>
+                  Ваши бронирования
+                </h2>
+              </div>
 
-            <p>
-              Выберите квартиру и оформите первое
-              бронирование.
-            </p>
+              <button
+                type="button"
+                className={
+                  s.secondaryButton
+                }
+                onClick={
+                  handleFindApartment
+                }
+              >
+                Найти ещё квартиру
+              </button>
+            </div>
 
-            <button
-              type="button"
-              className={s.findButton}
-              onClick={handleFindApartment}
-            >
-              Найти квартиру
-            </button>
+            <div className={s.list}>
+              {bookings.map(
+                (booking) => {
+                  const days =
+                    calculateDays(
+                      booking.startDate,
+                      booking.endDate,
+                    );
+
+                  const totalPrice =
+                    days *
+                    booking.pricePerDay;
+
+                  const canCancel =
+                    booking.status ===
+                      'PENDING' ||
+                    booking.status ===
+                      'CONFIRMED';
+
+                  const image =
+                    getApartmentImage(
+                      booking.apartmentId,
+                    );
+
+                  return (
+                    <article
+                      key={booking.id}
+                      className={s.booking}
+                    >
+                      <div
+                        className={
+                          s.bookingImage
+                        }
+                      >
+                        {image ? (
+                          <img
+                            src={image}
+                            alt={
+                              booking.apartmentTitle
+                            }
+                          />
+                        ) : (
+                          <div
+                            className={
+                              s.imagePlaceholder
+                            }
+                          >
+                            Фото квартиры
+                          </div>
+                        )}
+                      </div>
+
+                      <div
+                        className={
+                          s.bookingContent
+                        }
+                      >
+                        <div
+                          className={
+                            s.bookingTop
+                          }
+                        >
+                          <div>
+                            <div
+                              className={
+                                s.bookingId
+                              }
+                            >
+                              Бронирование №
+                              {booking.id}
+                            </div>
+
+                            <h3>
+                              {
+                                booking.apartmentTitle
+                              }
+                            </h3>
+                          </div>
+
+                          <div
+                            className={`${s.status} ${
+                              booking.status ===
+                              'CANCELLED'
+                                ? s.statusCancelled
+                                : booking.status ===
+                                    'COMPLETED'
+                                  ? s.statusCompleted
+                                  : s.statusActive
+                            }`}
+                          >
+                            {getStatusLabel(
+                              booking.status,
+                            )}
+                          </div>
+                        </div>
+
+                        <div
+                          className={
+                            s.bookingDetails
+                          }
+                        >
+                          <div
+                            className={
+                              s.detail
+                            }
+                          >
+                            <span>
+                              Адрес
+                            </span>
+
+                            <strong>
+                              {
+                                booking.apartmentCity
+                              }
+                              {' · '}
+                              {
+                                booking.apartmentAddress
+                              }
+                            </strong>
+                          </div>
+
+                          <div
+                            className={
+                              s.detail
+                            }
+                          >
+                            <span>
+                              Заезд
+                            </span>
+
+                            <strong>
+                              {formatDate(
+                                booking.startDate,
+                              )}
+                            </strong>
+                          </div>
+
+                          <div
+                            className={
+                              s.detail
+                            }
+                          >
+                            <span>
+                              Выезд
+                            </span>
+
+                            <strong>
+                              {formatDate(
+                                booking.endDate,
+                              )}
+                            </strong>
+                          </div>
+
+                          <div
+                            className={
+                              s.detail
+                            }
+                          >
+                            <span>
+                              Длительность
+                            </span>
+
+                            <strong>
+                              {days}{' '}
+                              {days === 1
+                                ? 'день'
+                                : days >= 2 &&
+                                    days <= 4
+                                  ? 'дня'
+                                  : 'дней'}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <details
+                          className={
+                            s.moreDetails
+                          }
+                        >
+                          <summary>
+                            Подробнее
+                          </summary>
+
+                          <div
+                            className={
+                              s.moreDetailsContent
+                            }
+                          >
+                            <div>
+                              <span>
+                                Номер
+                                бронирования
+                              </span>
+
+                              <strong>
+                                №{booking.id}
+                              </strong>
+                            </div>
+
+                            <div>
+                              <span>
+                                Квартира
+                              </span>
+
+                              <strong>
+                                {
+                                  booking.apartmentTitle
+                                }
+                              </strong>
+                            </div>
+
+                            <div>
+                              <span>
+                                Стоимость
+                                за сутки
+                              </span>
+
+                              <strong>
+                                {formatPrice(
+                                  booking.pricePerDay,
+                                )}{' '}
+                                ₽
+                              </strong>
+                            </div>
+
+                            <div>
+                              <span>
+                                Всего
+                              </span>
+
+                              <strong>
+                                {formatPrice(
+                                  totalPrice,
+                                )}{' '}
+                                ₽
+                              </strong>
+                            </div>
+                          </div>
+                        </details>
+
+                        <div
+                          className={
+                            s.bookingBottom
+                          }
+                        >
+                          <div
+                            className={
+                              s.total
+                            }
+                          >
+                            <span>
+                              Стоимость
+                            </span>
+
+                            <strong>
+                              {formatPrice(
+                                totalPrice,
+                              )}{' '}
+                              ₽
+                            </strong>
+
+                            <small>
+                              {formatPrice(
+                                booking.pricePerDay,
+                              )}{' '}
+                              ₽ / сутки
+                            </small>
+                          </div>
+
+                          {canCancel ? (
+                            <button
+                              type="button"
+                              className={
+                                s.cancelButton
+                              }
+                              disabled={
+                                cancelingId ===
+                                booking.id
+                              }
+                              onClick={() =>
+                                void handleCancel(
+                                  booking,
+                                )
+                              }
+                            >
+                              {cancelingId ===
+                              booking.id
+                                ? 'Отменяем…'
+                                : 'Отменить'}
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                },
+              )}
+            </div>
           </section>
         )}
 
         <section className={s.bottomBlock}>
           <div>
-            <strong>Хотите забронировать ещё одну квартиру?</strong>
+            <strong>
+              Хотите найти ещё вариант?
+            </strong>
 
             <span>
-              Посмотрите доступные варианты в каталоге DomRent.
+              Посмотрите весь каталог
+              квартир DomRent.
             </span>
           </div>
 
           <button
             type="button"
-            onClick={handleFindApartment}
+            onClick={
+              handleFindApartment
+            }
           >
             Открыть каталог
           </button>
         </section>
       </div>
-
-      <BookingModal
-        open={Boolean(selectedBooking)}
-        title={selectedBooking?.title ?? ''}
-        address={selectedBooking?.address ?? ''}
-        dates={selectedBooking?.dates ?? ''}
-        guests={selectedBooking?.guests ?? ''}
-        price={selectedBooking?.price ?? ''}
-        onClose={() => setSelectedBooking(null)}
-        onCancel={
-          selectedBooking &&
-          selectedBooking.status !== 'Завершено' &&
-          selectedBooking.status !== 'Отменено'
-            ? () => setBookingToCancel(selectedBooking)
-            : undefined
-        }
-      />
-
-      <BookingModal
-        open={Boolean(bookingToCancel)}
-        title={
-          bookingToCancel
-            ? `Отменить «${bookingToCancel.title}»?`
-            : ''
-        }
-        address={bookingToCancel?.address ?? ''}
-        dates={bookingToCancel?.dates ?? ''}
-        guests={bookingToCancel?.guests ?? ''}
-        price={bookingToCancel?.price ?? ''}
-        onClose={() => setBookingToCancel(null)}
-        onCancel={handleCancelBooking}
-      />
     </main>
   );
 }

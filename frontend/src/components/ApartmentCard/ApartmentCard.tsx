@@ -1,8 +1,13 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type {
+  KeyboardEvent,
+  MouseEvent,
+} from 'react';
 
 import s from './ApartmentCard.module.css';
 
-import type { ApartmentCardData } from './apartmentCard.types';
+import type {
+  ApartmentCardData,
+} from './apartmentCard.types';
 
 interface ApartmentCardProps {
   apartment: ApartmentCardData;
@@ -11,7 +16,9 @@ interface ApartmentCardProps {
     apartment: ApartmentCardData,
     isFavorite: boolean,
   ) => void;
-  onDetails?: (apartment: ApartmentCardData) => void;
+  onDetails?: (
+    apartment: ApartmentCardData,
+  ) => void;
 }
 
 export function ApartmentCard({
@@ -20,18 +27,28 @@ export function ApartmentCard({
   onFavoriteChange,
   onDetails,
 }: ApartmentCardProps) {
-  function handleFavorite(event: MouseEvent<HTMLButtonElement>) {
+  function handleFavorite(
+    event: MouseEvent<HTMLButtonElement>,
+  ) {
     event.stopPropagation();
 
-    onFavoriteChange?.(apartment, !isFavorite);
+    onFavoriteChange?.(
+      apartment,
+      !isFavorite,
+    );
   }
 
   function handleDetails() {
     onDetails?.(apartment);
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key === 'Enter' || event.key === ' ') {
+  function handleKeyDown(
+    event: KeyboardEvent<HTMLElement>,
+  ) {
+    if (
+      event.key === 'Enter' ||
+      event.key === ' '
+    ) {
       event.preventDefault();
       handleDetails();
     }
@@ -45,18 +62,23 @@ export function ApartmentCard({
       role="button"
       tabIndex={0}
     >
-      <div
-        className={s.image}
-        style={{
-          backgroundImage: `url(${apartment.image})`,
-        }}
-      >
-        <div className={s.status}>Доступна</div>
+      <div className={s.image}>
+        <img
+          src={apartment.image}
+          alt={apartment.title}
+          className={s.imageContent}
+        />
+
+        <div className={s.status}>
+          Доступна
+        </div>
 
         <button
           type="button"
           className={`${s.favorite} ${
-            isFavorite ? s.favoriteActive : ''
+            isFavorite
+              ? s.favoriteActive
+              : ''
           }`}
           onClick={handleFavorite}
           aria-label={
@@ -65,30 +87,55 @@ export function ApartmentCard({
               : 'Добавить квартиру в избранное'
           }
         >
-          {isFavorite ? '♥' : '♡'}
+          {isFavorite
+            ? '♥'
+            : '♡'}
         </button>
       </div>
 
       <div className={s.body}>
         <div className={s.priceRow}>
           <div className={s.price}>
-            {apartment.price.toLocaleString('ru-RU')} ₽
-            <span> / сутки</span>
+            {apartment.price.toLocaleString(
+              'ru-RU',
+            )}{' '}
+            ₽
+            <span>
+              {' '}
+              / сутки
+            </span>
           </div>
 
-          <div className={s.rating}>★ {apartment.rating}</div>
+          <div className={s.rating}>
+            ★ {apartment.rating}
+          </div>
         </div>
 
-        <h3>{apartment.title}</h3>
+        <h3>
+          {apartment.title}
+        </h3>
 
         <div className={s.location}>
-          {apartment.city} · {apartment.address}
+          {apartment.city} ·{' '}
+          {apartment.address}
         </div>
 
         <div className={s.details}>
-          <span>{apartment.rooms} комн.</span>
-          <span>{apartment.area} м²</span>
-          <span>до {apartment.guests} гостей</span>
+          <span>
+            {apartment.rooms}{' '}
+            {apartment.rooms === 1
+              ? 'комн.'
+              : 'комн.'}
+          </span>
+
+          <span>
+            {apartment.area} м²
+          </span>
+
+          <span>
+            до {apartment.guests}{' '}
+            гостей
+          </span>
         </div>
       </div>
     </article>

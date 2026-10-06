@@ -222,4 +222,75 @@
   .bookButton {
     width: 100%;
   }
+  .booking {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 2px solid #d9dee5;
+}
+
+.bookingTitle {
+  margin-bottom: 10px;
+  color: #17202a;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.dateGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dateGrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dateGrid span {
+  color: #68737d;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.dateGrid input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 9px;
+  border: 2px solid #17202a;
+  background: #ffffff;
+  color: #17202a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.dateGrid input:focus {
+  outline: 2px solid #2457ff;
+  outline-offset: 1px;
+}
+
+.error {
+  margin-top: 10px;
+  padding: 9px 10px;
+  background: #fff0ed;
+  border: 2px solid #ff6b55;
+  color: #a82f20;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.bookButton:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@media (max-width: 620px) {
+  .dateGrid {
+    grid-template-columns: 1fr;
+  }
+}
 }
