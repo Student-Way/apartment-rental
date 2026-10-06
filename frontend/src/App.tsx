@@ -7,6 +7,7 @@ import { BookingsPage } from '@/pages/BookingsPage/BookingsPage';
 import { FavoritesPage } from '@/pages/FavoritesPage/FavoritesPage';
 import { HomePage } from '@/pages/HomePage/HomePage';
 import { LoginPage } from '@/pages/LoginPage/LoginPage';
+import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
 import { RegisterPage } from '@/pages/RegisterPage/RegisterPage';
 
 import type { SearchFormValues } from '@/components/SearchForm/searchForm.types';
@@ -35,6 +36,14 @@ function App() {
   function handleNavigate(id: string) {
     if (
       id === 'bookings' &&
+      !isAuthenticated
+    ) {
+      setActiveNavId('login');
+      return;
+    }
+
+    if (
+      id === 'profile' &&
       !isAuthenticated
     ) {
       setActiveNavId('login');
@@ -190,6 +199,21 @@ function App() {
           }
           onNavigate={handleNavigate}
         />
+      ) : activeNavId ===
+        'profile' ? (
+        isAuthenticated ? (
+          <ProfilePage
+            onNavigate={
+              handleNavigate
+            }
+          />
+        ) : (
+          <LoginPage
+            onNavigate={
+              handleNavigate
+            }
+          />
+        )
       ) : activeNavId ===
         'login' ? (
         <LoginPage

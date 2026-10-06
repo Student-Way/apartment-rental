@@ -5,11 +5,13 @@ import {
 } from 'react';
 
 import { fetchApartments } from '@/api/apartmentsApi';
+import { createBooking } from '@/api/bookingsApi';
 import { ApartmentCard } from '@/components/ApartmentCard/ApartmentCard';
 import type { ApartmentCardData } from '@/components/ApartmentCard/apartmentCard.types';
 import { ApartmentModal } from '@/components/ApartmentModal/ApartmentModal';
 import { SearchForm } from '@/components/SearchForm/SearchForm';
 import type { SearchFormValues } from '@/components/SearchForm/searchForm.types';
+import { useAuth } from '@/context/AuthContext';
 import { mapApartmentToCardData } from '@/utils/mapApartmentToCardData';
 
 import s from './HomePage.module.css';
@@ -36,6 +38,10 @@ export function HomePage({
   favoriteIds,
   onFavoriteChange,
 }: HomePageProps) {
+  const {
+    isAuthenticated,
+  } = useAuth();
+
   const [apartments, setApartments] =
     useState<ApartmentCardData[]>([]);
 
@@ -46,6 +52,12 @@ export function HomePage({
 
   const [selectedApartment, setSelectedApartment] =
     useState<ApartmentCardData | null>(null);
+
+  const [bookingError, setBookingError] =
+    useState('');
+
+  const [isBooking, setIsBooking] =
+    useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -105,19 +117,71 @@ export function HomePage({
 
   function handleBook(
     apartment: ApartmentCardData,
-    checkIn: string,
-    checkOut: string,
   ) {
-    console.log(
-      'Бронирование создано:',
-      apartment,
-      checkIn,
-      checkOut,
-    );
+    setBookingError('');
 
-    setSelectedApartment(null);
+    if (!isAuthenticated) {
+      setSelectedApartment(null);
+      onNavigate?.('login');
+      return;
+    }
 
-    onNavigate?.('bookings');
+    if (
+      !searchValues.checkIn ||
+      !searchValues.checkOut
+    ) {
+      setBookingError(
+        'Сначала выберите даты заезда и выезда.',
+      );
+      return;
+    }
+
+    if (
+      searchValues.checkOut <=
+      searchValues.checkIn
+    ) {
+      setBookingError(
+        'Дата выезда должна быть позже даты заезда.',
+      );
+      return;
+    }
+
+    async function submitBooking() {
+      try {
+        setIsBooking(true);
+        setBookingError('');
+
+        await createBooking({
+          apartmentId: String(
+            apartment.id,
+          ),
+          startDate:
+            searchValues.checkIn,
+          endDate:
+            searchValues.checkOut,
+        });
+
+        setSelectedApartment(null);
+
+        onNavigate?.('bookings');
+      } catch (requestError) {
+        console.error(
+          'Не удалось создать бронирование:',
+          requestError,
+        );
+
+        const message =
+          getBookingErrorMessage(
+            requestError,
+          );
+
+        setBookingError(message);
+      } finally {
+        setIsBooking(false);
+      }
+    }
+
+    void submitBooking();
   }
 
   function handleCreateAccount() {
@@ -256,13 +320,6 @@ export function HomePage({
                     onDetails={
                       setSelectedApartment
                     }
-                    onNavigate={onNavigate}
-                    initialCheckIn={
-                      searchValues.checkIn
-                    }
-                    initialCheckOut={
-                      searchValues.checkOut
-                    }
                   />
                 ),
               )}
@@ -294,20 +351,95 @@ export function HomePage({
         </div>
       </section>
 
+      {bookingError ? (
+        <div
+          id="booking-message"
+          role="alert"
+          style={{
+            position: 'fixed',
+            left: '50%',
+            bottom: 24,
+            transform: 'translateX(-50%)',
+            zIndex: 1000,
+            width: 'min(560px, calc(100% - 32px))',
+            padding: '16px 20px',
+            background: '#fff',
+            border: '2px solid #17202a',
+            boxShadow: '6px 6px 0 #17202a',
+            fontWeight: 700,
+          }}
+        >
+          {bookingError}
+        </div>
+      ) : null}
+
       <ApartmentModal
         apartment={selectedApartment}
-        initialCheckIn={
-          searchValues.checkIn
-        }
-        initialCheckOut={
-          searchValues.checkOut
-        }
-        onClose={() =>
-          setSelectedApartment(null)
-        }
+        onClose={() => {
+          if (!isBooking) {
+            setSelectedApartment(null);
+          }
+        }}
         onBook={handleBook}
-        onNavigate={onNavigate}
       />
+
+      {isBooking ? (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1100,
+            display: 'grid',
+            placeItems: 'center',
+            background:
+              'rgba(23, 32, 42, 0.35)',
+          }}
+        >
+          <div
+            style={{
+              padding: '24px 32px',
+              background: '#fff',
+              border: '2px solid #17202a',
+              boxShadow: '6px 6px 0 #17202a',
+              fontWeight: 700,
+            }}
+          >
+            Создаём бронирование…
+          </div>
+        </div>
+      ) : null}
     </main>
   );
+}
+
+function getBookingErrorMessage(
+  error: unknown,
+): string {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'response' in error
+  ) {
+    const response =
+      (
+        error as {
+          response?: {
+            data?: {
+              message?: string;
+            };
+          };
+        }
+      ).response;
+
+    const message =
+      response?.data?.message;
+
+    if (message) {
+      return message;
+    }
+  }
+
+  return 'Не удалось создать бронирование. Попробуйте ещё раз.';
 }
