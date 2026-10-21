@@ -6,8 +6,3 @@ export interface NavItem {
   icon?: SvgIconComponent;
   href?: string;
 }
-
-export interface UserBrief {
-  name: string;
-  avatarUrl?: string;
-}

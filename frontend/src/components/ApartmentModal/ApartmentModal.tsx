@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import s from './ApartmentModal.module.css';
 
 import type { ApartmentCardData } from '@/components/ApartmentCard/apartmentCard.types';
+import { ApartmentPhoto } from '@/components/ApartmentPhoto/ApartmentPhoto';
+import { getApartmentStatusLabel } from '@/utils/apartmentStatus';
 
 interface ApartmentModalProps {
   apartment: ApartmentCardData | null;
@@ -52,13 +54,17 @@ export function ApartmentModal({
           ×
         </button>
 
-        <div
-          className={s.image}
-          style={{
-            backgroundImage: `url(${apartment.image})`,
-          }}
-        >
-          <div className={s.status}>Доступна</div>
+        <div className={s.image}>
+          <ApartmentPhoto
+            src={apartment.image}
+            alt={apartment.title}
+            className={s.imageContent}
+            placeholderClassName={s.imageContent}
+          />
+
+          <div className={s.status}>
+            {getApartmentStatusLabel(apartment.status)}
+          </div>
         </div>
 
         <div className={s.content}>

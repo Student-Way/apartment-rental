@@ -10,33 +10,17 @@ import {
 import {
   getNextBookingId,
   mockBookings,
+  persistMockBookings,
 } from '@/mocks/data/bookings';
+import { getTodayIsoDate } from '@/utils/date';
+
+import { hasBookingConflict } from '@/mocks/utils/availability';
 
 import type {
   Booking,
   BookingStatus,
+  BookingWithApartment,
 } from '@/types/booking';
-
-function datesOverlap(
-  requestedStart: string,
-  requestedEnd: string,
-  bookingStart: string,
-  bookingEnd: string,
-) {
-  return (
-    requestedStart < bookingEnd &&
-    requestedEnd > bookingStart
-  );
-}
-
-function isActiveBooking(
-  status: BookingStatus,
-) {
-  return (
-    status === 'PENDING' ||
-    status === 'CONFIRMED'
-  );
-}
 
 function getApartmentBookingData(
   apartmentId: string,
@@ -52,6 +36,30 @@ function getApartmentBookingData(
   }
 
   return apartment;
+}
+
+function toBookingWithApartment(
+  booking: Booking,
+): BookingWithApartment {
+  const apartment =
+    getApartmentBookingData(
+      booking.apartmentId,
+    );
+
+  return {
+    ...booking,
+    apartmentTitle:
+      apartment?.title ??
+      'Квартира',
+    apartmentCity:
+      apartment?.city ?? '',
+    apartmentAddress:
+      apartment?.address ?? '',
+    apartmentImageUrl:
+      apartment?.imageUrl ?? '',
+    pricePerDay:
+      apartment?.pricePerDay ?? 0,
+  };
 }
 
 export const bookingHandlers = [
@@ -80,25 +88,7 @@ export const bookingHandlers = [
         );
 
       const items = userBookings.map(
-        (booking) => {
-          const apartment =
-            getApartmentBookingData(
-              booking.apartmentId,
-            );
-
-          return {
-            ...booking,
-            apartmentTitle:
-              apartment?.title ??
-              'Квартира',
-            apartmentCity:
-              apartment?.city ?? '',
-            apartmentAddress:
-              apartment?.address ?? '',
-            pricePerDay:
-              apartment?.pricePerDay ?? 0,
-          };
-        },
+        toBookingWithApartment,
       );
 
       return HttpResponse.json({
@@ -158,23 +148,9 @@ export const bookingHandlers = [
         );
       }
 
-      const apartment =
-        getApartmentBookingData(
-          booking.apartmentId,
-        );
-
-      return HttpResponse.json({
-        ...booking,
-        apartmentTitle:
-          apartment?.title ??
-          'Квартира',
-        apartmentCity:
-          apartment?.city ?? '',
-        apartmentAddress:
-          apartment?.address ?? '',
-        pricePerDay:
-          apartment?.pricePerDay ?? 0,
-      });
+      return HttpResponse.json(
+        toBookingWithApartment(booking),
+      );
     },
   ),
 
@@ -201,6 +177,7 @@ export const bookingHandlers = [
           apartmentId?: string;
           startDate?: string;
           endDate?: string;
+          guests?: number;
         };
 
       const apartmentId =
@@ -221,6 +198,18 @@ export const bookingHandlers = [
           {
             message:
               'Укажите квартиру, дату заезда и дату выезда.',
+          },
+          {
+            status: 400,
+          },
+        );
+      }
+
+      if (startDate < getTodayIsoDate()) {
+        return HttpResponse.json(
+          {
+            message:
+              'Дата заезда не может быть раньше сегодняшнего дня.',
           },
           {
             status: 400,
@@ -272,20 +261,30 @@ export const bookingHandlers = [
         );
       }
 
+      const guests = Number(
+        body.guests ?? 1,
+      );
+
+      if (
+        !Number.isInteger(guests) ||
+        guests < 1 ||
+        guests > apartment.maxGuests
+      ) {
+        return HttpResponse.json(
+          {
+            message: `Количество гостей должно быть от 1 до ${apartment.maxGuests}.`,
+          },
+          {
+            status: 400,
+          },
+        );
+      }
+
       const hasOverlap =
-        mockBookings.some(
-          (booking) =>
-            booking.apartmentId ===
-              apartmentId &&
-            isActiveBooking(
-              booking.status,
-            ) &&
-            datesOverlap(
-              startDate,
-              endDate,
-              booking.startDate,
-              booking.endDate,
-            ),
+        hasBookingConflict(
+          apartmentId,
+          startDate,
+          endDate,
         );
 
       if (hasOverlap) {
@@ -309,12 +308,14 @@ export const bookingHandlers = [
         userId: user.id,
         startDate,
         endDate,
+        guests,
         status: 'PENDING',
         createdAt: now,
         updatedAt: now,
       };
 
       mockBookings.push(booking);
+      persistMockBookings();
 
       return HttpResponse.json(
         booking,
@@ -409,6 +410,7 @@ export const bookingHandlers = [
       booking.status = 'CANCELLED';
       booking.updatedAt =
         new Date().toISOString();
+      persistMockBookings();
 
       return HttpResponse.json(
         booking,

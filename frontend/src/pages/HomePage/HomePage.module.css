@@ -88,7 +88,7 @@
       rgba(14, 24, 38, 0.02),
       rgba(14, 24, 38, 0.2)
     ),
-    url('https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=90')
+    url('/images/hero/home-hero.jpg')
       center / cover;
 
   box-shadow: 12px 12px 0 #2457ff;

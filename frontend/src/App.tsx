@@ -1,5 +1,15 @@
-import { useState } from 'react';
+import {
+  useEffect,
+  useState,
+} from 'react';
 
+import {
+  addFavorite,
+  fetchFavorites,
+  removeFavorite,
+} from '@/api/favoritesApi';
+
+import { DevMockReset } from '@/components/DevMockReset/DevMockReset';
 import { Header } from '@/components/Header/Header';
 import { useAuth } from '@/context/AuthContext';
 import { ApartmentsPage } from '@/pages/ApartmentsPage/ApartmentsPage';
@@ -11,6 +21,21 @@ import { ProfilePage } from '@/pages/ProfilePage/ProfilePage';
 import { RegisterPage } from '@/pages/RegisterPage/RegisterPage';
 
 import type { SearchFormValues } from '@/components/SearchForm/searchForm.types';
+import {
+  addDays,
+  toIsoDate,
+} from '@/utils/date';
+
+function getDefaultSearchValues(): SearchFormValues {
+  const checkIn = addDays(new Date(), 1);
+  const checkOut = addDays(checkIn, 3);
+
+  return {
+    city: '',
+    checkIn: toIsoDate(checkIn),
+    checkOut: toIsoDate(checkOut),
+  };
+}
 
 function App() {
   const {
@@ -24,14 +49,49 @@ function App() {
     useState('home');
 
   const [searchValues, setSearchValues] =
-    useState<SearchFormValues>({
-      city: 'Москва',
-      checkIn: '2026-10-18',
-      checkOut: '2026-10-23',
-    });
+    useState<SearchFormValues>(
+      getDefaultSearchValues,
+    );
 
   const [favoriteIds, setFavoriteIds] =
-    useState<number[]>([]);
+    useState<string[]>([]);
+
+  const userId = user?.id ?? null;
+
+  // Избранное хранится на «сервере» (MSW) и привязано к пользователю
+  useEffect(() => {
+    let isCancelled = false;
+
+    if (!userId) {
+      setFavoriteIds([]);
+      return;
+    }
+
+    async function loadFavorites() {
+      try {
+        const response = await fetchFavorites();
+
+        if (!isCancelled) {
+          setFavoriteIds(
+            response.items.map(
+              (apartment) => apartment.id,
+            ),
+          );
+        }
+      } catch (error) {
+        console.error(
+          'Не удалось загрузить избранное:',
+          error,
+        );
+      }
+    }
+
+    void loadFavorites();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [userId]);
 
   function handleNavigate(id: string) {
     if (
@@ -63,28 +123,49 @@ function App() {
     setActiveNavId('apartments');
   }
 
-  function handleFavoriteChange(
-    apartmentId: number,
+  function updateFavoriteIds(
+    apartmentId: string,
     isFavorite: boolean,
   ) {
     setFavoriteIds((current) => {
       if (isFavorite) {
-        if (
-          current.includes(apartmentId)
-        ) {
-          return current;
-        }
-
-        return [
-          ...current,
-          apartmentId,
-        ];
+        return current.includes(apartmentId)
+          ? current
+          : [...current, apartmentId];
       }
 
       return current.filter(
         (id) => id !== apartmentId,
       );
     });
+  }
+
+  async function handleFavoriteChange(
+    apartmentId: string,
+    isFavorite: boolean,
+  ) {
+    if (!isAuthenticated) {
+      setActiveNavId('login');
+      return;
+    }
+
+    // Оптимистичное обновление, откат при ошибке
+    updateFavoriteIds(apartmentId, isFavorite);
+
+    try {
+      if (isFavorite) {
+        await addFavorite(apartmentId);
+      } else {
+        await removeFavorite(apartmentId);
+      }
+    } catch (error) {
+      console.error(
+        'Не удалось обновить избранное:',
+        error,
+      );
+
+      updateFavoriteIds(apartmentId, !isFavorite);
+    }
   }
 
   async function handleLogout() {
@@ -169,7 +250,7 @@ function App() {
           onSearchChange={
             handleSearchChange
           }
-          onSearch={handleSearch}
+          onNavigate={handleNavigate}
           favoriteIds={favoriteIds}
           onFavoriteChange={
             handleFavoriteChange
@@ -193,6 +274,7 @@ function App() {
       ) : activeNavId ===
         'favorites' ? (
         <FavoritesPage
+          searchValues={searchValues}
           favoriteIds={favoriteIds}
           onFavoriteChange={
             handleFavoriteChange
@@ -238,6 +320,8 @@ function App() {
           }
         />
       )}
+
+      {import.meta.env.DEV ? <DevMockReset /> : null}
     </div>
   );
 }

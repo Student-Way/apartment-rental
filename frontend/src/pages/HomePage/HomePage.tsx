@@ -1,18 +1,22 @@
 import {
   useEffect,
-  useMemo,
   useState,
 } from 'react';
 
-import { fetchApartments } from '@/api/apartmentsApi';
-import { createBooking } from '@/api/bookingsApi';
+import {
+  fetchApartments,
+  fetchApartmentStats,
+  type ApartmentStats,
+} from '@/api/apartmentsApi';
 import { ApartmentCard } from '@/components/ApartmentCard/ApartmentCard';
 import type { ApartmentCardData } from '@/components/ApartmentCard/apartmentCard.types';
 import { ApartmentModal } from '@/components/ApartmentModal/ApartmentModal';
+import { BookingModal } from '@/components/BookingModal/BookingModal';
 import { SearchForm } from '@/components/SearchForm/SearchForm';
 import type { SearchFormValues } from '@/components/SearchForm/searchForm.types';
-import { useAuth } from '@/context/AuthContext';
+import { useBookingFlow } from '@/hooks/useBookingFlow';
 import { mapApartmentToCardData } from '@/utils/mapApartmentToCardData';
+import { pluralizeRu } from '@/utils/pluralize';
 
 import s from './HomePage.module.css';
 
@@ -23,9 +27,9 @@ export interface HomePageProps {
   ) => void;
   onSearch: () => void;
   onNavigate?: (id: string) => void;
-  favoriteIds: number[];
+  favoriteIds: string[];
   onFavoriteChange: (
-    apartmentId: number,
+    apartmentId: string,
     isFavorite: boolean,
   ) => void;
 }
@@ -38,10 +42,6 @@ export function HomePage({
   favoriteIds,
   onFavoriteChange,
 }: HomePageProps) {
-  const {
-    isAuthenticated,
-  } = useAuth();
-
   const [apartments, setApartments] =
     useState<ApartmentCardData[]>([]);
 
@@ -53,11 +53,10 @@ export function HomePage({
   const [selectedApartment, setSelectedApartment] =
     useState<ApartmentCardData | null>(null);
 
-  const [bookingError, setBookingError] =
-    useState('');
+  const [stats, setStats] =
+    useState<ApartmentStats | null>(null);
 
-  const [isBooking, setIsBooking] =
-    useState(false);
+  const booking = useBookingFlow(onNavigate);
 
   useEffect(() => {
     let isMounted = true;
@@ -67,8 +66,15 @@ export function HomePage({
         setIsLoading(true);
         setError('');
 
-        const response =
-          await fetchApartments();
+        const [response, statsResponse] =
+          await Promise.all([
+            fetchApartments({
+              sort: 'popular',
+              status: 'AVAILABLE',
+              pageSize: 3,
+            }),
+            fetchApartmentStats(),
+          ]);
 
         const mappedApartments =
           response.items.map(
@@ -80,6 +86,7 @@ export function HomePage({
         }
 
         setApartments(mappedApartments);
+        setStats(statsResponse);
       } catch (requestError) {
         console.error(
           'Не удалось загрузить квартиры:',
@@ -107,81 +114,19 @@ export function HomePage({
     };
   }, []);
 
-  const topRatedApartments = useMemo(() => {
-    return [...apartments]
-      .sort(
-        (a, b) => b.rating - a.rating,
-      )
-      .slice(0, 3);
-  }, [apartments]);
+  // Сервер уже отдаёт топ-3 по рейтингу
+  const topRatedApartments = apartments;
+
+  const availableCount =
+    stats?.availableCount ?? 0;
+
+  const minPrice = stats?.minPrice ?? null;
 
   function handleBook(
     apartment: ApartmentCardData,
   ) {
-    setBookingError('');
-
-    if (!isAuthenticated) {
-      setSelectedApartment(null);
-      onNavigate?.('login');
-      return;
-    }
-
-    if (
-      !searchValues.checkIn ||
-      !searchValues.checkOut
-    ) {
-      setBookingError(
-        'Сначала выберите даты заезда и выезда.',
-      );
-      return;
-    }
-
-    if (
-      searchValues.checkOut <=
-      searchValues.checkIn
-    ) {
-      setBookingError(
-        'Дата выезда должна быть позже даты заезда.',
-      );
-      return;
-    }
-
-    async function submitBooking() {
-      try {
-        setIsBooking(true);
-        setBookingError('');
-
-        await createBooking({
-          apartmentId: String(
-            apartment.id,
-          ),
-          startDate:
-            searchValues.checkIn,
-          endDate:
-            searchValues.checkOut,
-        });
-
-        setSelectedApartment(null);
-
-        onNavigate?.('bookings');
-      } catch (requestError) {
-        console.error(
-          'Не удалось создать бронирование:',
-          requestError,
-        );
-
-        const message =
-          getBookingErrorMessage(
-            requestError,
-          );
-
-        setBookingError(message);
-      } finally {
-        setIsBooking(false);
-      }
-    }
-
-    void submitBooking();
+    setSelectedApartment(null);
+    booking.startBooking(apartment);
   }
 
   function handleCreateAccount() {
@@ -222,12 +167,25 @@ export function HomePage({
               <div className={s.photo} />
 
               <div className={s.photoLabel}>
-                квартиры доступны
+                {isLoading || error
+                  ? 'квартиры доступны'
+                  : `${availableCount} ${pluralizeRu(
+                      availableCount,
+                      [
+                        'квартира доступна',
+                        'квартиры доступны',
+                        'квартир доступно',
+                      ],
+                    )}`}
               </div>
 
               <div className={s.priceTag}>
                 <small>от</small>
-                <strong>3 800 ₽</strong>
+                <strong>
+                  {minPrice !== null
+                    ? `${minPrice.toLocaleString('ru-RU')} ₽`
+                    : '—'}
+                </strong>
                 <small>за сутки</small>
               </div>
             </div>
@@ -351,95 +309,22 @@ export function HomePage({
         </div>
       </section>
 
-      {bookingError ? (
-        <div
-          id="booking-message"
-          role="alert"
-          style={{
-            position: 'fixed',
-            left: '50%',
-            bottom: 24,
-            transform: 'translateX(-50%)',
-            zIndex: 1000,
-            width: 'min(560px, calc(100% - 32px))',
-            padding: '16px 20px',
-            background: '#fff',
-            border: '2px solid #17202a',
-            boxShadow: '6px 6px 0 #17202a',
-            fontWeight: 700,
-          }}
-        >
-          {bookingError}
-        </div>
-      ) : null}
-
       <ApartmentModal
         apartment={selectedApartment}
-        onClose={() => {
-          if (!isBooking) {
-            setSelectedApartment(null);
-          }
-        }}
+        onClose={() =>
+          setSelectedApartment(null)
+        }
         onBook={handleBook}
       />
 
-      {isBooking ? (
-        <div
-          role="status"
-          aria-live="polite"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1100,
-            display: 'grid',
-            placeItems: 'center',
-            background:
-              'rgba(23, 32, 42, 0.35)',
-          }}
-        >
-          <div
-            style={{
-              padding: '24px 32px',
-              background: '#fff',
-              border: '2px solid #17202a',
-              boxShadow: '6px 6px 0 #17202a',
-              fontWeight: 700,
-            }}
-          >
-            Создаём бронирование…
-          </div>
-        </div>
-      ) : null}
+      <BookingModal
+        key={booking.bookingApartment?.id ?? 'none'}
+        apartment={booking.bookingApartment}
+        initialCheckIn={searchValues.checkIn}
+        initialCheckOut={searchValues.checkOut}
+        onClose={booking.closeBooking}
+        onBooked={booking.handleBooked}
+      />
     </main>
   );
-}
-
-function getBookingErrorMessage(
-  error: unknown,
-): string {
-  if (
-    typeof error === 'object' &&
-    error !== null &&
-    'response' in error
-  ) {
-    const response =
-      (
-        error as {
-          response?: {
-            data?: {
-              message?: string;
-            };
-          };
-        }
-      ).response;
-
-    const message =
-      response?.data?.message;
-
-    if (message) {
-      return message;
-    }
-  }
-
-  return 'Не удалось создать бронирование. Попробуйте ещё раз.';
 }

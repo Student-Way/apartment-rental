@@ -1,65 +1,30 @@
 import {
-  useEffect,
-  useState,
   type ChangeEvent,
   type FormEvent,
 } from 'react';
 
 import { SearchOutlined } from '@mui/icons-material';
 
+import {
+  getTodayIsoDate,
+  validateStayDates,
+} from '@/utils/date';
+
 import s from './SearchForm.module.css';
 
 import type { SearchFormProps } from './searchForm.types';
-
-function getToday() {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-
-  return `${year}-${month}-${day}`;
-}
 
 export function SearchForm({
   values,
   onChange,
   onSearch,
 }: SearchFormProps) {
-  const [dateError, setDateError] = useState('');
+  const today = getTodayIsoDate();
 
-  const today = getToday();
-
-  useEffect(() => {
-    if (!values.checkIn || !values.checkOut) {
-      setDateError(
-        'Укажите дату заезда и дату выезда.',
-      );
-      return;
-    }
-
-    if (values.checkIn < today) {
-      setDateError(
-        'Дата заезда не может быть раньше сегодняшнего дня.',
-      );
-      return;
-    }
-
-    if (values.checkOut < today) {
-      setDateError(
-        'Дата выезда не может быть раньше сегодняшнего дня.',
-      );
-      return;
-    }
-
-    if (values.checkOut <= values.checkIn) {
-      setDateError(
-        'Дата выезда должна быть позже даты заезда.',
-      );
-      return;
-    }
-
-    setDateError('');
-  }, [values.checkIn, values.checkOut, today]);
+  const dateError = validateStayDates(
+    values.checkIn,
+    values.checkOut,
+  );
 
   function handleCityChange(
     event: ChangeEvent<HTMLInputElement>,
@@ -97,35 +62,9 @@ export function SearchForm({
   ) {
     event.preventDefault();
 
-    if (!values.checkIn || !values.checkOut) {
-      setDateError(
-        'Укажите дату заезда и дату выезда.',
-      );
+    if (dateError) {
       return;
     }
-
-    if (values.checkIn < today) {
-      setDateError(
-        'Дата заезда не может быть раньше сегодняшнего дня.',
-      );
-      return;
-    }
-
-    if (values.checkOut < today) {
-      setDateError(
-        'Дата выезда не может быть раньше сегодняшнего дня.',
-      );
-      return;
-    }
-
-    if (values.checkOut <= values.checkIn) {
-      setDateError(
-        'Дата выезда должна быть позже даты заезда.',
-      );
-      return;
-    }
-
-    setDateError('');
 
     onSearch?.();
   }

@@ -10,6 +10,7 @@ export interface Booking {
   userId: string;
   startDate: string;
   endDate: string;
+  guests: number;
   status: BookingStatus;
   createdAt: string;
   updatedAt: string;
@@ -20,5 +21,6 @@ export interface BookingWithApartment
   apartmentTitle: string;
   apartmentCity: string;
   apartmentAddress: string;
+  apartmentImageUrl: string;
   pricePerDay: number;
 }

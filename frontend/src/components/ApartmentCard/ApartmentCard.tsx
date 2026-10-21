@@ -3,6 +3,9 @@ import type {
   MouseEvent,
 } from 'react';
 
+import { ApartmentPhoto } from '@/components/ApartmentPhoto/ApartmentPhoto';
+import { getApartmentStatusLabel } from '@/utils/apartmentStatus';
+
 import s from './ApartmentCard.module.css';
 
 import type {
@@ -63,14 +66,17 @@ export function ApartmentCard({
       tabIndex={0}
     >
       <div className={s.image}>
-        <img
+        <ApartmentPhoto
           src={apartment.image}
           alt={apartment.title}
           className={s.imageContent}
+          placeholderClassName={s.imageContent}
         />
 
         <div className={s.status}>
-          Доступна
+          {getApartmentStatusLabel(
+            apartment.status,
+          )}
         </div>
 
         <button
@@ -122,10 +128,7 @@ export function ApartmentCard({
 
         <div className={s.details}>
           <span>
-            {apartment.rooms}{' '}
-            {apartment.rooms === 1
-              ? 'комн.'
-              : 'комн.'}
+            {apartment.rooms} комн.
           </span>
 
           <span>

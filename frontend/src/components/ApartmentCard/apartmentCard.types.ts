@@ -1,5 +1,7 @@
+import type { ApartmentStatus } from '@/types/apartment';
+
 export interface ApartmentCardData {
-  id: number;
+  id: string;
   title: string;
   city: string;
   address: string;
@@ -11,4 +13,5 @@ export interface ApartmentCardData {
   image: string;
   parking: boolean;
   description: string;
+  status: ApartmentStatus;
 }

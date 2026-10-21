@@ -141,6 +141,40 @@
   background: #ffd43b;
 }
 
+.titleSearch {
+  display: block;
+  margin-bottom: 18px;
+  color: #68737d;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.titleSearch input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 7px;
+  padding: 0 14px;
+  border: 2px solid #17202a;
+  background: #ffffff;
+  color: #17202a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: 3px 3px 0 #17202a;
+  outline: none;
+}
+
+.titleSearch input:focus {
+  border-color: #2457ff;
+  box-shadow: 3px 3px 0 #2457ff;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -337,6 +371,43 @@
 
 .emptyButton:hover {
   background: #1638b7;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.pageButton {
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 2px solid #17202a;
+  background: #ffffff;
+  color: #17202a;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 #17202a;
+  cursor: pointer;
+}
+
+.pageButton:hover:not(:disabled) {
+  background: #ffd43b;
+}
+
+.pageButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pageButtonActive,
+.pageButtonActive:hover:not(:disabled) {
+  background: #2457ff;
+  color: #ffffff;
 }
 
 .infoBlock {

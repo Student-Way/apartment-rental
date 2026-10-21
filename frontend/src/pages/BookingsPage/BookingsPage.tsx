@@ -8,12 +8,12 @@ import {
   fetchBookings,
 } from '@/api/bookingsApi';
 
-import { apartments } from '@/data/apartments';
-
 import type {
   BookingStatus,
   BookingWithApartment,
 } from '@/types/booking';
+
+import { ApartmentPhoto } from '@/components/ApartmentPhoto/ApartmentPhoto';
 
 import s from './BookingsPage.module.css';
 
@@ -80,18 +80,6 @@ function formatPrice(
   return price.toLocaleString(
     'ru-RU',
   );
-}
-
-function getApartmentImage(
-  apartmentId: string,
-) {
-  const apartment = apartments.find(
-    (item) =>
-      String(item.id) ===
-      String(apartmentId),
-  );
-
-  return apartment?.image ?? '';
 }
 
 export function BookingsPage({
@@ -424,9 +412,7 @@ export function BookingsPage({
                       'CONFIRMED';
 
                   const image =
-                    getApartmentImage(
-                      booking.apartmentId,
-                    );
+                    booking.apartmentImageUrl;
 
                   return (
                     <article
@@ -438,22 +424,15 @@ export function BookingsPage({
                           s.bookingImage
                         }
                       >
-                        {image ? (
-                          <img
-                            src={image}
-                            alt={
-                              booking.apartmentTitle
-                            }
-                          />
-                        ) : (
-                          <div
-                            className={
-                              s.imagePlaceholder
-                            }
-                          >
-                            Фото квартиры
-                          </div>
-                        )}
+                        <ApartmentPhoto
+                          src={image}
+                          alt={
+                            booking.apartmentTitle
+                          }
+                          placeholderClassName={
+                            s.imagePlaceholder
+                          }
+                        />
                       </div>
 
                       <div
@@ -612,6 +591,16 @@ export function BookingsPage({
                                 {
                                   booking.apartmentTitle
                                 }
+                              </strong>
+                            </div>
+
+                            <div>
+                              <span>
+                                Гости
+                              </span>
+
+                              <strong>
+                                {booking.guests}
                               </strong>
                             </div>
 

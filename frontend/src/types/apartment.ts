@@ -14,4 +14,7 @@ export interface Apartment {
   maxGuests: number;
   pricePerDay: number;
   status: ApartmentStatus;
+  rating: number;
+  imageUrl: string;
+  hasParking: boolean;
 }

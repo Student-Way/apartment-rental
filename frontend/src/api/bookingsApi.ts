@@ -9,6 +9,7 @@ export interface CreateBookingRequest {
   apartmentId: string;
   startDate: string;
   endDate: string;
+  guests: number;
 }
 
 export interface BookingsResponse {
