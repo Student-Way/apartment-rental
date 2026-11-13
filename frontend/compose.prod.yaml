@@ -1,6 +1,0 @@
-services:
-  frontend:
-    build:
-      target: prod
-    ports:
-      - "80:80"

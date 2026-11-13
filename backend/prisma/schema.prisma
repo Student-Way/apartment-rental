@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApartmentStatus {
+  AVAILABLE
+  UNAVAILABLE
+  MAINTENANCE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique // всегда хранится в нижнем регистре
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bookings  Booking[]
+  favorites Favorite[]
+}
+
+model Apartment {
+  id          String          @id @default(cuid())
+  title       String
+  description String
+  city        String
+  address     String
+  rooms       Int
+  area        Int
+  maxGuests   Int
+  pricePerDay Int
+  status      ApartmentStatus @default(AVAILABLE)
+  rating      Float           @default(0)
+  imageUrl    String
+  hasParking  Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  bookings  Booking[]
+  favorites Favorite[]
+
+  @@index([city])
+  @@index([status])
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  apartmentId String
+  userId      String
+  // Даты проживания — календарные дни без времени (тип DATE).
+  // Интервал полуоткрытый [startDate, endDate): день выезда свободен для нового заезда.
+  startDate   DateTime      @db.Date
+  endDate     DateTime      @db.Date
+  guests      Int
+  status      BookingStatus @default(PENDING)
+  // Служебные метки времени — timestamptz, всегда UTC.
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  apartment Apartment @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([apartmentId, startDate, endDate])
+  @@index([userId])
+}
+
+model Favorite {
+  userId      String
+  apartmentId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apartment Apartment @relation(fields: [apartmentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, apartmentId])
+}

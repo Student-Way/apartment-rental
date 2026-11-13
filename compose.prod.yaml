@@ -1,0 +1,15 @@
+# Prod-подобный запуск: фронт собран в статику и раздаётся своим NGINX (frontend/nginx.conf),
+# он же проксирует /api, /openapi.json и /docs. Корневой nginx/ здесь не нужен.
+services:
+  backend:
+    build:
+      target: prod
+
+  frontend:
+    build:
+      target: prod
+    depends_on:
+      - backend
+      - scalar
+    ports:
+      - "80:80"

@@ -58,7 +58,6 @@ function App() {
 
   const userId = user?.id ?? null;
 
-  // Избранное хранится на «сервере» (MSW) и привязано к пользователю
   useEffect(() => {
     let isCancelled = false;
 
@@ -149,7 +148,6 @@ function App() {
       return;
     }
 
-    // Оптимистичное обновление, откат при ошибке
     updateFavoriteIds(apartmentId, isFavorite);
 
     try {

@@ -1,0 +1,57 @@
+# Общая часть для dev и prod. Окружение (target, порты, тома) задают compose.dev.yaml / compose.prod.yaml.
+# Переменные берутся из .env в корне проекта.
+
+x-db-env: &db_env
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+x-backend-env: &backend_env
+  # Внутри compose-сети база доступна по имени сервиса db
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+  PORT: "3000"
+  COOKIE_SECRET: ${COOKIE_SECRET:?Задайте COOKIE_SECRET в .env}
+  CROSS_SITE_COOKIES: ${CROSS_SITE_COOKIES:-false}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: *db_env
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      # target задаётся в override-файлах
+    environment: *backend_env
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ["3000"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      # target задаётся в override-файлах
+
+  scalar:
+    # для учебного стенда оставляем :latest — на проде лучше пинить конкретную версию
+    image: scalarapi/api-reference:latest
+    environment:
+      # URL относительный: запрос идёт через тот же NGINX
+      API_REFERENCE_CONFIG: >
+        {"layout":"modern","theme":"purple",
+         "sources":[{"name":"API","url":"/openapi.json"}]}
+    expose: ["8080"]
+
+volumes:
+  db_data:
