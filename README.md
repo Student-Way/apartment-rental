@@ -5,7 +5,7 @@
 Проект состоит из frontend и backend. Для хранения данных используется PostgreSQL, взаимодействие с базой данных реализовано через Prisma ORM. Авторизация построена на подписанной cookie-сессии.
 
 **Ссылки на проект:**
-- GitHub: https://github.com/mord0vets/apartment-rental
+- GitHub: https://github.com/Student-Way/apartment-rental
 - Приложение: https://mord0vets.github.io/apartment-rental/
 - Backend API: https://apartment-rental-6vta.onrender.com
 - Проверка состояния backend: https://apartment-rental-6vta.onrender.com/api/health
